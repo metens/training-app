@@ -10,7 +10,7 @@ export function configureSessions(user,portal){
   const version=generation;
   if(device())serial(async()=>{if(version===generation)await device().setOwner({owner:user?.uid||''});}).catch(()=>status('Reminders could not be updated. Reopen the app to try again.'));
   let controls=document.getElementById('sessionNotificationControls');
-  if(!controls){controls=document.createElement('div');controls.id='sessionNotificationControls';document.getElementById('clientSessions').before(controls);}
+  if(!controls){controls=document.createElement('div');controls.id='sessionNotificationControls';(document.getElementById('settingsNotifications')||document.getElementById('clientSessions')).append(controls);}
   controls.replaceChildren();
   if(!user||!device())return;
   const button=document.createElement('button');button.className='light';button.id='sessionNotifications';

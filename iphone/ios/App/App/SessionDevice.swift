@@ -30,6 +30,7 @@ public class SessionDevice: CAPPlugin, CAPBridgedPlugin, EKEventEditViewDelegate
     public let identifier = "SessionDevice"
     public let jsName = "SessionDevice"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "vibrate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "addToCalendar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
@@ -64,6 +65,7 @@ public class SessionDevice: CAPPlugin, CAPBridgedPlugin, EKEventEditViewDelegate
         })
     }
     deinit { for observer in observers { NotificationCenter.default.removeObserver(observer) } }
+    @objc func vibrate(_ call: CAPPluginCall) { DispatchQueue.main.async { UINotificationFeedbackGenerator().notificationOccurred(.success); call.resolve() } }
     @objc func ready(_ call: CAPPluginCall) { DispatchQueue.main.async { (self.bridge?.viewController as? PerformanceViewController)?.finishLoading(); call.resolve() } }
     @objc func remoteStatus(_ call: CAPPluginCall) { call.resolve(["enabled": remoteEnabled]) }
     @objc func registerRemote(_ call: CAPPluginCall) {

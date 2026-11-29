@@ -94,8 +94,26 @@ function renderArchivedPlans(library) {
     item.append(buttons);list.append(item);
   }
 }
+function renderTodayWorkout(library){
+ let card=document.getElementById('todayWorkout');
+ if(!card){card=document.createElement('div');card.id='todayWorkout';card.className='card';document.getElementById('home').prepend(card);}
+ card.hidden=!activeAccount;card.replaceChildren();
+ const heading=document.createElement('h3');heading.textContent="Today’s workout";card.append(heading);
+ const available=plans.filter(plan=>!['archived','deleted'].includes(library[plan.id]?.state));
+ let next;
+ for(const plan of available){const done=new Set(window.completedCoachDays(plan.id));const index=(plan.days||[]).findIndex((day,i)=>day.exercises?.length&&!done.has(i));if(index>=0){next={plan,index};break;}}
+ const text=document.createElement('p');text.textContent=next?next.plan.name+' · '+(next.plan.days[next.index].name||'Day '+(next.index+1)):'Choose a workout from your current rotation.';card.append(text);
+ if(next)action('Start today’s workout',()=>window.startCoachDay(next.plan,next.index),card);
+ else action('Choose workout',()=>window.tab('workouts'),card);
+ const hint=document.createElement('p');hint.className='muted';hint.textContent=next?'Your next unfinished coach workout. Follow your coach’s planned schedule.':'';card.append(hint);
+}
+window.resetAccountPassword=async()=>{
+ if(!auth.currentUser?.email){report('Sign in, or enter your email in the sign-in form to reset your password.');return;}
+ try{await sendPasswordResetEmail(auth,auth.currentUser.email);report('Check your inbox for a password reset link.');}catch{report('Could not send the reset link. Please try again.');}
+};
 function renderAssignments() {
   const library=planLibrary();
+  renderTodayWorkout(library);
   renderArchivedPlans(library);
   const available=new Map(plans.map(plan=>[plan.id,plan]));
   for(const entry of Object.values(library))if(entry.state==='active'&&!available.has(entry.plan.id))available.set(entry.plan.id,entry.plan);
@@ -132,8 +150,9 @@ window.queueWorkoutSync = (uid, session, deleting) => {
   if (activeAccount?.uid !== uid) return;
   const entries = outbox(uid);
   entries[session.id] = {session, deleting: Boolean(deleting), revision: crypto.randomUUID()};
-  persistOutbox(uid, entries);
+  try{persistOutbox(uid, entries);}catch{syncStatus.hidden=false;syncStatus.textContent='Saved on this phone. Free some storage to sync this workout.';return;}
   syncRevision++;
+  syncStatus.hidden=false;syncStatus.textContent='Saved on this phone · Syncing…';
   renderAssignments();
   syncWorkouts(activeAccount);
 };
@@ -156,7 +175,7 @@ function syncWorkouts(user) {
       } catch {
         if (activeAccount === user) {
           syncStatus.hidden = false;
-          syncStatus.textContent = 'Workout saved on this device. Website sync is pending.';
+          syncStatus.textContent = 'Workout saved on this device. Waiting for connection to sync.';
         }
         return;
       }
@@ -165,7 +184,8 @@ function syncWorkouts(user) {
       persistOutbox(uid, latest);
     }
     if (activeAccount !== user) return;
-    syncStatus.hidden = true;
+    syncStatus.hidden = false;
+    syncStatus.textContent='Saved';
     const before = syncRevision;
     try {
       const {workouts} = await portal(user, 'workout-history');
@@ -176,7 +196,7 @@ function syncWorkouts(user) {
     } catch { /* An account without a client profile can still use on-device training. */ }
   })().finally(() => {
     if (syncTask === task) syncTask = null;
-    if (activeAccount === user && !syncStatus.hidden) return;
+    if (activeAccount === user && syncStatus.textContent.includes('Waiting for connection')) return;
     if (activeAccount === user && Object.keys(outbox(user.uid)).length) syncWorkouts(user);
   });
   return task.promise;
