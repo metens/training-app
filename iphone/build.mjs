@@ -8,6 +8,13 @@ html = html.replace('<html lang="en">','<html lang="en" class="signed-out">');
 html = html.replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover');
 html = html.replace('</style>', '.app-header{padding-top:calc(25px + env(safe-area-inset-top,0px))!important}</style>');
 html = html.replace('</style>', '.signed-out nav,.signed-out #messageNotice,.signed-out #account > .card:not(.cloud-account){display:none!important}.signed-out main section:not(#account){display:none!important}.signed-out #account{display:block!important}.signed-out .app{padding-bottom:20px}</style>');
+html = html.replace('</style>', `
+.signed-out #account { font-size: 17px; }
+.signed-out #cloudAccount form { gap: 12px; }
+.signed-out #cloudAccount label { font-size: 16px; }
+.signed-out #cloudAccount input { font-size: 17px; min-height: 46px; }
+.signed-out #cloudAccount button { font-size: 17px; min-height: 50px; margin: 4px 0; }
+</style>`);
 // Keep optional storefront and sample content out of this client preview.
 html = html.replace('<section id="shop">','<section id="shop" hidden>')
   .replace(/<button id="nav-shop"[^>]*>.*?<\/button>/,'')
